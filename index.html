@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4ecd9">
+<meta name="color-scheme" content="light">
+<title>色の庭 — Iro no Niwa</title>
+<meta name="description" content="花の色を交配して新しい色を咲かせる育種の庭。注文の色を当てて種を解放し、色相の図鑑を埋めていく。">
+<style>
+:root{
+  --paper:#f4ecd9; --paper2:#efe3c8; --ink:#26331f; --muted:#5c6650;
+  --moss:#4a6b3f; --moss-d:#38522f; --clay:#b45a32; --gold:#b98a1e;
+  --soil:#4b3626; --soil2:#3c2b1e; --line:#d8c9a3; --card:#fbf6e9;
+  --focus:#8a5a12; --radius:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
+  font-size:16px;line-height:1.65}
+.serif{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;
+  border-bottom:3px double var(--moss);padding-bottom:14px}
+h1{margin:0;font-size:clamp(30px,6vw,44px);letter-spacing:.08em;line-height:1.15}
+h1 .en{display:block;font-size:12px;letter-spacing:.32em;color:var(--clay);font-weight:700;margin-top:4px}
+.lede{margin:0;color:var(--muted);max-width:34em}
+.rank{margin-left:auto;text-align:center;border:2px solid var(--clay);color:var(--clay);
+  border-radius:50%;width:92px;height:92px;display:grid;place-content:center;
+  transform:rotate(-6deg);background:rgba(180,90,50,.06);flex:none}
+.rank b{font-size:17px;line-height:1.25}
+.rank span{font-size:11px;letter-spacing:.2em}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 4px;color:var(--muted);font-size:14px}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:22px;margin-top:14px}
+@media(max-width:840px){.layout{grid-template-columns:1fr}}
+h2{font-size:19px;margin:0 0 4px;letter-spacing:.06em}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+/* garden */
+.garden{background:linear-gradient(180deg,var(--soil),var(--soil2));
+  border-radius:var(--radius);padding:18px 14px 10px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.12),0 10px 24px rgba(60,43,30,.25)}
+.plots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+@media(max-width:480px){.plots{grid-template-columns:repeat(3,1fr)}}
+.plot{position:relative;background:transparent;border:0;border-radius:12px;
+  min-height:104px;padding:6px 2px 2px;color:#e9dcbd}
+.plot .mound{position:absolute;left:12%;right:12%;bottom:16px;height:20px;border-radius:50%;
+  background:rgba(0,0,0,.35)}
+.plot svg{width:72px;height:72px;display:block;margin:0 auto;position:relative}
+.plot .pname{font-size:12px;text-align:center;position:relative;line-height:1.3}
+.plot .gen{font-size:10.5px;color:#cbbd97}
+.plot.empty{border:1.5px dashed rgba(233,220,189,.4)}
+.plot.empty .hole{width:34px;height:14px;border-radius:50%;background:rgba(0,0,0,.45);margin:34px auto 8px}
+.plot.empty .pname{color:#cbbd97}
+.plot.sel{outline:3px solid var(--gold);outline-offset:-3px}
+.plot .pull{position:absolute;top:2px;right:2px;width:32px;height:32px;border-radius:50%;
+  border:1px solid rgba(233,220,189,.5);background:rgba(0,0,0,.35);color:#e9dcbd;font-size:14px;line-height:1}
+.garden-note{color:#cbbd97;font-size:12.5px;text-align:center;margin:8px 0 4px}
+/* bench */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.panel+.panel{margin-top:18px}
+.shelf{display:flex;flex-wrap:wrap;gap:8px}
+.seed{min-width:64px;min-height:64px;border:1px solid var(--line);background:#fffdf4;
+  border-radius:10px;padding:5px 4px 3px;text-align:center;color:var(--ink)}
+.seed svg{width:36px;height:36px;display:block;margin:0 auto}
+.seed span{font-size:11px;line-height:1.25;display:block}
+.seed.sel{outline:3px solid var(--gold);outline-offset:1px}
+.seed.locked{opacity:.45;cursor:not-allowed}
+.parents{display:flex;align-items:center;gap:10px;margin:14px 0;min-height:64px}
+.parent-slot{flex:1;border:1.5px dashed var(--line);border-radius:10px;text-align:center;
+  padding:6px;color:var(--muted);font-size:13px;min-height:64px;display:grid;place-content:center}
+.parent-slot.filled{border-style:solid;color:var(--ink)}
+.parent-slot svg{width:40px;height:40px;margin:0 auto;display:block}
+.plus{font-size:20px;color:var(--clay);font-weight:700}
+.btn{min-height:48px;border-radius:10px;border:1px solid var(--moss-d);
+  background:var(--moss);color:#fff;padding:10px 18px;font-weight:700;width:100%}
+.btn:disabled{background:#a9b39c;border-color:#a9b39c;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--moss-d)}
+.btn.clay{background:var(--clay);border-color:#96491f}
+.row{display:flex;gap:8px}.row .btn{width:auto;flex:1}
+.child{text-align:center;border:1.5px solid var(--gold);border-radius:12px;padding:12px;margin-top:14px;background:#fffaf0}
+.child svg{width:96px;height:96px}
+.child .cname{font-size:19px;font-weight:700}
+.child .chex{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.child[hidden]{display:none}
+.msg{min-height:1.6em;color:var(--clay);font-weight:700;margin:10px 0 0;text-align:center}
+/* quests */
+.quests{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:480px){.quests{grid-template-columns:1fr}}
+.quest{display:flex;gap:10px;align-items:center;border:1px solid var(--line);
+  border-radius:10px;padding:8px;background:#fffdf4}
+.quest svg{width:44px;height:44px;flex:none}
+.quest .qname{font-weight:700;line-height:1.3}
+.quest .qhint{font-size:12px;color:var(--muted);line-height:1.4}
+.quest.done{border-color:var(--moss);background:#f0f4e4}
+.stamp{margin-left:auto;flex:none;border:2px solid var(--clay);color:var(--clay);
+  border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;transform:rotate(-5deg)}
+/* album */
+.wheel{display:flex;gap:3px;margin:8px 0 4px}
+.wheel i{flex:1;height:22px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
+.wheel i.off{background:repeating-linear-gradient(45deg,#e6dcc0 0 4px,#efe6cd 4px 8px)!important}
+footer{margin-top:30px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+@media(prefers-reduced-motion:no-preference){
+  .child svg{animation:bloom .6s ease-out}
+  @keyframes bloom{from{transform:scale(.4) rotate(-14deg);opacity:0}to{transform:scale(1);opacity:1}}
+  .plot svg{transition:transform .2s ease}
+  .plot:hover svg{transform:translateY(-3px)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1 class="serif">色の庭<span class="en">IRO NO NIWA — COLOR BREEDING GARDEN</span></h1>
+    <p class="lede">親の花を2つ選んで交配すると、色の混ざった新しい花が咲きます。注文の色に近い花を咲かせて種を解放し、色相の図鑑を埋めていきましょう。</p>
+  </div>
+  <div class="rank" aria-label="育種家の位"><span>育種家</span><b id="rankName">見習い</b></div>
+</header>
+
+<div class="stats" aria-live="polite">
+  <span>交配 <b id="stBred">0</b> 回</span>
+  <span>注文達成 <b id="stQuest">0</b> / 12</span>
+  <span>色相図鑑 <b id="stAlbum">0</b> / 24</span>
+  <span>庭の花 <b id="stPlots">0</b> / 12</span>
+</div>
+
+<div class="layout">
+  <main>
+    <h2 class="serif">庭</h2>
+    <p class="sub">花を押すと交配の親に選べます。×で抜くと、その花は種として棚に戻ります。</p>
+    <section class="garden" aria-label="庭の区画">
+      <div class="plots" id="plots"></div>
+      <p class="garden-note">空き区画に苗を植えられます。世代が進むほど、注文の色に近づけやすくなります。</p>
+    </section>
+
+    <section class="panel" style="margin-top:18px" aria-labelledby="questTitle">
+      <h2 class="serif" id="questTitle">注文帖</h2>
+      <p class="sub">この色に十分近い花（近さ88%以上）を咲かせると達成。新しい種が解放されます。「いちばん近い」は今の庭と棚での近さです。</p>
+      <div class="quests" id="quests"></div>
+    </section>
+  </main>
+
+  <aside>
+    <section class="panel" aria-labelledby="benchTitle">
+      <h2 class="serif" id="benchTitle">交配台</h2>
+      <p class="sub">種の棚か庭の花から、親を2つ選んでください。同じ花を2回選ぶと自家受粉（色はほぼそのまま、少しだけ揺れます）。</p>
+      <div class="shelf" id="shelf" aria-label="種の棚"></div>
+      <div class="parents">
+        <div class="parent-slot" id="parentA">親その1</div>
+        <div class="plus" aria-hidden="true">×</div>
+        <div class="parent-slot" id="parentB">親その2</div>
+      </div>
+      <button class="btn clay" id="breedBtn" disabled>交配する</button>
+      <div class="child" id="childBox" hidden>
+        <div id="childFlower"></div>
+        <div class="cname serif" id="childName"></div>
+        <div class="chex" id="childHex"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="plantBtn">庭に植える</button>
+          <button class="btn ghost" id="keepBtn">種として残す</button>
+        </div>
+      </div>
+      <p class="msg" id="msg" role="status"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="albumTitle">
+      <h2 class="serif" id="albumTitle">色相図鑑</h2>
+      <p class="sub">鮮やかな花を咲かせるたび、その色相の区画が埋まります（24区画）。</p>
+      <div class="wheel" id="wheel" aria-hidden="true"></div>
+      <p class="sub" id="albumNote" style="margin:0"></p>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" id="copyBtn">庭の色をコピー</button>
+        <button class="btn ghost" id="resetBtn">庭を更地に戻す</button>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<footer>色はHSLで混ざります。赤×青が紫になるなど、色相は円の上を近い方へ回って混ざります。記録はこのブラウザに保存されます。</footer>
+</div>
+
+<script>
+"use strict";
+const KEY="iro-no-niwa-v1";
+const STARTERS=[
+ {id:"aka", name:"あか", h:356,s:72,l:52},
+ {id:"ki", name:"きいろ", h:48,s:88,l:55},
+ {id:"ao", name:"あお", h:214,s:70,l:52},
+ {id:"shiro", name:"しろ", h:45,s:30,l:93},
+ {id:"kuro", name:"くろ", h:260,s:18,l:16},
+ {id:"momo", name:"もも", h:335,s:75,l:76},
+];
+const UNLOCKABLE=[
+ {id:"midori", name:"みどり", h:128,s:48,l:42},
+ {id:"daidai", name:"だいだい", h:28,s:88,l:55},
+ {id:"murasaki", name:"むらさき", h:272,s:52,l:55},
+ {id:"sora", name:"そら", h:198,s:75,l:68},
+ {id:"cha", name:"ちゃ", h:24,s:45,l:32},
+ {id:"gin", name:"ぎん", h:220,s:10,l:74},
+];
+const QUESTS=[
+ {id:"yuyake", name:"夕焼け", h:18,s:85,l:58, reward:"daidai"},
+ {id:"wakaba", name:"若葉", h:105,s:55,l:48, reward:"midori"},
+ {id:"fuji", name:"藤", h:262,s:48,l:70, reward:"murasaki"},
+ {id:"asagi", name:"浅葱", h:186,s:55,l:45, reward:"sora"},
+ {id:"kuri", name:"栗", h:22,s:50,l:30, reward:"cha"},
+ {id:"hai", name:"灰青", h:212,s:16,l:58, reward:"gin"},
+ {id:"sakura", name:"桜", h:342,s:70,l:84, reward:null},
+ {id:"yamabuki", name:"山吹", h:42,s:92,l:52, reward:null},
+ {id:"ai", name:"藍", h:228,s:62,l:30, reward:null},
+ {id:"matcha", name:"抹茶", h:88,s:38,l:42, reward:null},
+ {id:"beni", name:"紅", h:348,s:82,l:42, reward:null},
+ {id:"yuki", name:"雪", h:210,s:18,l:94, reward:null},
+];
+const HUE_NAMES=[[15,"あかね"],[40,"だいだい"],[65,"やまぶき"],[90,"きみどり"],[130,"わかば"],
+ [165,"あさぎ"],[195,"みず"],[225,"そら"],[255,"あい"],[285,"ふじ"],[315,"むらさき"],[345,"もも"],[361,"あかね"]];
+const SUFFIX=["雫","冠","灯","霞","鈴","星","羽","珠"];
+const RANKS=[[0,"見習い"],[2,"庭番"],[5,"育種士"],[9,"色の匠"],[14,"庭の主"],[20,"色の宗家"]];
+const PLOT_COUNT=12, SECTORS=24, QUEST_THRESHOLD=88;
+
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function hueName(h){for(const [lim,n] of HUE_NAMES) if(h<lim) return n; return "あかね";}
+function flowerName(c){
+  if(c.l>=90) return "ゆきの"+SUFFIX[Math.floor(c.h/45)%8];
+  if(c.l<=20) return "よるの"+SUFFIX[Math.floor(c.h/45)%8];
+  if(c.s<=14) return "はいの"+SUFFIX[Math.floor(c.h/45)%8];
+  return hueName(c.h)+"の"+SUFFIX[Math.floor(c.h/45)%8];
+}
+function hsl(c){return `hsl(${Math.round(c.h)} ${Math.round(c.s)}% ${Math.round(c.l)}%)`;}
+function hexOf(c){
+  const h=c.h/360,s=c.s/100,l=c.l/100;
+  const f=n=>{const k=(n+h*12)%12;const a=s*Math.min(l,1-l);
+    return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};
+  return "#"+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+function mixColor(a,b,rng){
+  rng=rng||Math.random;
+  let dh=((b.h-a.h+540)%360)-180;
+  const wA=a.s/(a.s+b.s||1); // 鮮やかな方へ色相が寄る
+  let h=(a.h+dh*(1-wA)+360)%360;
+  let s=clamp((a.s+b.s)/2+(rng()*14-7),4,96);
+  let l=clamp((a.l+b.l)/2+(rng()*10-5),8,96);
+  h=(h+(rng()*16-8)+360)%360;
+  return {h,s,l};
+}
+function closeness(c,t){
+  const dh=Math.abs(((c.h-t.h+540)%360)-180);
+  const dist=Math.sqrt((dh/1.8)**2+((c.s-t.s)*0.9)**2+((c.l-t.l)*1.1)**2);
+  return clamp(Math.round(100-dist),0,100);
+}
+function sectorOf(c){return c.s<22? -1 : Math.floor(((c.h%360)+360)%360/15)%SECTORS;}
+
+function validColor(c){return c&&typeof c==="object"&&[c.h,c.s,c.l].every(v=>typeof v==="number"&&isFinite(v));}
+function cleanColor(c){return {h:((c.h%360)+360)%360,s:clamp(c.s,0,100),l:clamp(c.l,0,100),
+  gen:clamp(Math.floor(c.gen)||0,0,999),name:String(c.name||flowerName(c)).slice(0,24)};}
+function defaultState(){
+  return {plots:Array(PLOT_COUNT).fill(null),
+    seeds:STARTERS.slice(0,4).map(s=>({...s,gen:0})),
+    unlocked:STARTERS.map(s=>s.id), questsDone:[], discovered:[], bred:0};
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY); if(!raw) return defaultState();
+    const d=JSON.parse(raw); const st=defaultState();
+    if(Array.isArray(d.plots)) st.plots=Array.from({length:PLOT_COUNT},(_,i)=>validColor(d.plots[i])?cleanColor(d.plots[i]):null);
+    if(Array.isArray(d.seeds)) st.seeds=d.seeds.filter(validColor).slice(0,60).map(cleanColor);
+    if(Array.isArray(d.unlocked)) st.unlocked=d.unlocked.filter(id=>[...STARTERS,...UNLOCKABLE].some(s=>s.id===id));
+    if(!st.unlocked.length) st.unlocked=STARTERS.map(s=>s.id);
+    if(Array.isArray(d.questsDone)) st.questsDone=d.questsDone.filter(id=>QUESTS.some(q=>q.id===id));
+    if(Array.isArray(d.discovered)) st.discovered=[...new Set(d.discovered.filter(n=>Number.isInteger(n)&&n>=0&&n<SECTORS))];
+    if(typeof d.bred==="number"&&isFinite(d.bred)) st.bred=clamp(Math.floor(d.bred),0,99999);
+    return st;
+  }catch(e){ return defaultState(); }
+}
+let state=load();
+let parents=[null,null]; // {color, label, key}
+let child=null;
+
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify(state)); return true; }
+  catch(e){ setMsg("保存できませんでした（容量不足かもしれません）"); return false; }
+}
+function setMsg(t){ document.getElementById("msg").textContent=t; }
+
+function flowerSVG(c,size){
+  let petals="";
+  for(let i=0;i<8;i++){
+    petals+=`<ellipse cx="50" cy="26" rx="13" ry="24" fill="${hsl(c)}" `+
+      `stroke="rgba(0,0,0,.18)" transform="rotate(${i*45} 50 50)"/>`;
+  }
+  const center=hsl({h:45,s:85,l:clamp(c.l+18,30,72)});
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${c.name||""}の花">${petals}`+
+    `<circle cx="50" cy="50" r="12" fill="${center}" stroke="rgba(0,0,0,.2)"/></svg>`;
+}
+function allFlowers(){
+  return [...state.plots.filter(Boolean),...state.seeds];
+}
+function checkQuests(newFlower){
+  const notes=[];
+  for(const q of QUESTS){
+    if(state.questsDone.includes(q.id)) continue;
+    if(closeness(newFlower,q)>=QUEST_THRESHOLD){
+      state.questsDone.push(q.id);
+      let note=`注文「${q.name}」達成！`;
+      if(q.reward&&!state.unlocked.includes(q.reward)){
+        state.unlocked.push(q.reward);
+        const seed=UNLOCKABLE.find(s=>s.id===q.reward);
+        state.seeds.push({...seed,gen:0});
+        note+=` 種「${seed.name}」が解放されました`;
+      }
+      notes.push(note);
+    }
+  }
+  const sec=sectorOf(newFlower);
+  if(sec>=0&&!state.discovered.includes(sec)) state.discovered.push(sec);
+  return notes;
+}
+function rankName(){
+  const score=state.questsDone.length+Math.floor(state.discovered.length/2);
+  let name=RANKS[0][1];
+  for(const [need,n] of RANKS) if(score>=need) name=n;
+  return name;
+}
+
+function render(){
+  document.getElementById("rankName").textContent=rankName();
+  document.getElementById("stBred").textContent=state.bred;
+  document.getElementById("stQuest").textContent=state.questsDone.length;
+  document.getElementById("stAlbum").textContent=state.discovered.length;
+  document.getElementById("stPlots").textContent=state.plots.filter(Boolean).length;
+
+  const plotsEl=document.getElementById("plots"); plotsEl.innerHTML="";
+  state.plots.forEach((c,i)=>{
+    const d=document.createElement("div");
+    if(c){
+      const key="plot"+i;
+      d.className="plot"+(parents.some(p=>p&&p.key===key)?" sel":"");
+      d.innerHTML=`<span class="mound"></span>${flowerSVG(c)}`+
+        `<div class="pname">${c.name}<br><span class="gen">${c.gen}世代目・${hexOf(c)}</span></div>`;
+      d.setAttribute("role","button"); d.tabIndex=0;
+      d.setAttribute("aria-label",`${c.name}を親に選ぶ`);
+      d.addEventListener("click",()=>pickParent(c,c.name,key));
+      d.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pickParent(c,c.name,key);}});
+      const pull=document.createElement("button");
+      pull.className="pull"; pull.textContent="×";
+      pull.setAttribute("aria-label",`${c.name}を抜いて種に戻す`);
+      pull.addEventListener("click",e=>{e.stopPropagation();
+        state.seeds.push(c); state.plots[i]=null;
+        parents=parents.map(p=>p&&p.key===key?null:p);
+        save(); render(); setMsg(`${c.name}を種の棚に戻しました`);});
+      d.appendChild(pull);
+    }else{
+      d.className="plot empty";
+      d.innerHTML=`<div class="hole"></div><div class="pname">空き区画</div>`;
+    }
+    plotsEl.appendChild(d);
+  });
+
+  const shelf=document.getElementById("shelf"); shelf.innerHTML="";
+  const catalog=[...STARTERS,...UNLOCKABLE];
+  for(const s of catalog){
+    if(state.unlocked.includes(s.id)) continue;
+    const b=document.createElement("button");
+    b.className="seed locked"; b.disabled=true;
+    b.innerHTML=`${flowerSVG({...s,name:"？？"})}<span>？？？</span>`;
+    b.setAttribute("aria-label","未解放の種。注文を達成すると解放されます");
+    shelf.appendChild(b);
+  }
+  state.seeds.forEach((c,i)=>{
+    const key="seed"+i;
+    const b=document.createElement("button");
+    b.className="seed"+(parents.some(p=>p&&p.key===key)?" sel":"");
+    b.innerHTML=`${flowerSVG(c)}<span>${c.name}</span>`;
+    b.setAttribute("aria-label",`種 ${c.name} を親に選ぶ`);
+    b.addEventListener("click",()=>pickParent(c,c.name,key));
+    shelf.appendChild(b);
+  });
+  if(!state.seeds.length){
+    const p=document.createElement("p"); p.className="sub";
+    p.textContent="種の棚は空です。庭の花を親に選ぶか、花を抜いて戻してください。";
+    shelf.appendChild(p);
+  }
+
+  ["parentA","parentB"].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(parents[i]){ el.className="parent-slot filled";
+      el.innerHTML=`${flowerSVG(parents[i].color)}<div>${parents[i].label}</div>`;
+    }else{ el.className="parent-slot"; el.textContent="親その"+(i+1); }
+  });
+  document.getElementById("breedBtn").disabled=!(parents[0]&&parents[1]&&!child);
+
+  const qEl=document.getElementById("quests"); qEl.innerHTML="";
+  const flowers=allFlowers();
+  for(const q of QUESTS){
+    const done=state.questsDone.includes(q.id);
+    const best=flowers.length?Math.max(...flowers.map(f=>closeness(f,q))):0;
+    const reward=q.reward?UNLOCKABLE.find(s=>s.id===q.reward):null;
+    const d=document.createElement("div");
+    d.className="quest"+(done?" done":"");
+    d.innerHTML=`${flowerSVG({...q,name:q.name})}<div>
+      <div class="qname">${q.name} <span style="color:var(--muted);font-size:12px">${hexOf(q)}</span></div>
+      <div class="qhint">${done?"咲かせました":`いちばん近い花 ${best}%`}${reward?`・報酬: 種「${reward.name}」`:""}</div></div>`+
+      (done?`<span class="stamp">達成</span>`:"");
+    qEl.appendChild(d);
+  }
+
+  const wheel=document.getElementById("wheel"); wheel.innerHTML="";
+  for(let i=0;i<SECTORS;i++){
+    const bar=document.createElement("i");
+    bar.style.background=hsl({h:i*15+7,s:70,l:55});
+    if(!state.discovered.includes(i)) bar.className="off";
+    wheel.appendChild(bar);
+  }
+  document.getElementById("albumNote").textContent=
+    state.discovered.length>=SECTORS?"色相図鑑、完成です。お見事。":
+    `あと${SECTORS-state.discovered.length}区画。鮮やかな花（彩度22%以上）が図鑑に載ります。`;
+}
+
+function pickParent(color,label,key){
+  if(child){ setMsg("まず苗の行き先を決めてください"); return; }
+  const slot=parents.findIndex(p=>!p);
+  if(slot===-1){ parents=[{color,label,key},null]; }
+  else parents[slot]={color,label,key};
+  setMsg("");
+  render();
+}
+
+document.getElementById("breedBtn").addEventListener("click",()=>{
+  if(!parents[0]||!parents[1]) return;
+  const mixed=mixColor(parents[0].color,parents[1].color);
+  child={...mixed,gen:Math.max(parents[0].color.gen||0,parents[1].color.gen||0)+1};
+  child.name=flowerName(child);
+  state.bred++;
+  const notes=checkQuests(child);
+  parents=[null,null];
+  document.getElementById("childFlower").innerHTML=flowerSVG(child);
+  document.getElementById("childName").textContent=child.name;
+  document.getElementById("childHex").textContent=`${hexOf(child)}・${child.gen}世代目`;
+  document.getElementById("childBox").hidden=false;
+  save(); render();
+  setMsg(notes.length?notes.join("／"):`${child.name}が咲きました`);
+});
+function finishChild(plant){
+  if(!child) return;
+  if(plant){
+    const idx=state.plots.indexOf(null);
+    if(idx===-1){ setMsg("庭がいっぱいです。花を抜くか、種として残してください"); return; }
+    state.plots[idx]=child;
+    setMsg(`${child.name}を庭に植えました`);
+  }else{
+    state.seeds.push(child);
+    setMsg(`${child.name}を種の棚に残しました`);
+  }
+  child=null;
+  document.getElementById("childBox").hidden=true;
+  save(); render();
+}
+document.getElementById("plantBtn").addEventListener("click",()=>finishChild(true));
+document.getElementById("keepBtn").addEventListener("click",()=>finishChild(false));
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const colors=state.plots.filter(Boolean);
+  if(!colors.length){ setMsg("庭に花がまだありません"); return; }
+  const text=colors.map(c=>`${c.name} ${hexOf(c)}`).join("\n");
+  try{ await navigator.clipboard.writeText(text); setMsg("庭の色をコピーしました"); }
+  catch(e){ setMsg("コピーできませんでした: "+text.replace(/\n/g," / ")); }
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(!confirm("庭と記録をすべて更地に戻しますか？")) return;
+  state=defaultState(); parents=[null,null]; child=null;
+  document.getElementById("childBox").hidden=true;
+  save(); render(); setMsg("更地に戻しました");
+});
+render();
+</script>
+</body>
+</html>
